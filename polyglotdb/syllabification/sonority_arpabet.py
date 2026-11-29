@@ -1,9 +1,13 @@
 """Default sonority classes of symbols in (the case-insensitive version of) ARPABET."""
 
 from collections.abc import Mapping
+from types import MappingProxyType
+
+from typing_extensions import override
 
 from polyglotdb.syllabification import sonority_ipa
 from polyglotdb.syllabification.sonority import SonorityClass
+from polyglotdb.types import Word
 
 ARPABET_TO_IPA: Mapping[str, str] = {
     # Vowels
@@ -83,6 +87,27 @@ is considered separately. In these cases, the original symbol is denoted in the 
 comment.
 """
 
+SYLLABIC_SYMBOLS: frozenset[str] = frozenset(
+    {
+        # Vowels
+        "AA", "AE", "AH", "AO", "AW", "AX", "AXR", "AY", "EH", "ER", "EY", "IH", "IX",
+        "IY", "OW", "OY", "UH", "UW", "UX", "AX-H",
+        # Syllabic consonants
+        "EL", "EM", "EN", "ENG",
+    }
+)  # fmt: skip
+
+ENGLISH_OVERRIDES: Mapping[str, SonorityClass] = MappingProxyType(
+    {
+        "H": SonorityClass.OBSTRUENT,
+        "HH": SonorityClass.OBSTRUENT,
+        "HV": SonorityClass.OBSTRUENT,
+        "Q": SonorityClass.OBSTRUENT,
+        "NX": SonorityClass.NASAL,
+    }
+)
+"""Sonority classes for the ARPABET symbols that have no default class, for English."""
+
 
 def _normalize(symbol: str) -> str:
     return symbol.upper().rstrip("0123456789")
@@ -112,38 +137,91 @@ def arpabet_to_ipa(symbol: str) -> str:
     return ARPABET_TO_IPA[key]
 
 
-def get_sonority_class(
-    symbol: str, overrides: Mapping[str, SonorityClass] | None = None
-) -> SonorityClass:
-    """Return the Clements (1990) sonority class of an (case-insensitive) ARPABET symbol.
+def is_syllabic(symbol: str) -> bool:
+    """Return whether an (case-insensitive) ARPABET symbol is syllabic.
 
-    With the exception of explicitly provided overrides, each ARPABET symbol is converted
-    to IPA (see `ARPABET_TO_IPA`), and its sonority class is then looked up through
-    `sonority_ipa.get_sonority_class`. Stress and auxiliary symbols are ignored.
-
-    Some symbols map to IPA segments that have no default class in `sonority_ipa`
-    (diphthongs, segments with diacritics, and laryngeals); they need an override.
+    Stress and auxiliary symbols are ignored. See `SYLLABIC_SYMBOLS`.
 
     Raises
     ------
     ValueError
-        If two keys of `overrides` normalize to the same symbol, or if the symbol is
-        not overridden and is unknown or has no default class.
+        If the symbol is not in `ARPABET_TO_IPA`.
     """
     key = _normalize(symbol)
+    if key not in ARPABET_TO_IPA:
+        raise ValueError(f"Unknown ARPABET symbol {symbol!r}")
+    return key in SYLLABIC_SYMBOLS
 
-    if overrides:
-        normalized_overrides = _normalize_keys(overrides)
-        if key in normalized_overrides:
-            return normalized_overrides[key]
 
-    ipa = arpabet_to_ipa(symbol)
-    try:
-        return sonority_ipa.get_sonority_class(ipa)
-    except ValueError as e:
-        raise ValueError(
-            (
-                f"ARPABET symbol {symbol!r} (IPA {ipa!r}) has no default sonority class; "
-                "provide one through `overrides`"
-            )
-        ) from e
+def to_syllabicity(word: Word) -> list[bool]:
+    """Return whether each ARPABET symbol of a word is syllabic.
+
+    Can be passed as `to_syllabicity` to `SonoritySyllabifier`.
+
+    Raises
+    ------
+    ValueError
+        If a symbol is not in `ARPABET_TO_IPA`.
+    """
+    return [is_syllabic(symbol) for symbol in word]
+
+
+class ArpabetSonority:
+    """Callable that returns the Clements (1990) sonority class of each (case-insensitive)
+    ARPABET symbol of a word.
+
+    Can be passed as `to_sonority` to `SonoritySyllabifier`. With the exception of
+    explicitly provided overrides, each ARPABET symbol is converted to IPA (see
+    `ARPABET_TO_IPA`), and its sonority class is then looked up through
+    `sonority_ipa.get_sonority_class`. Stress and auxiliary symbols are ignored.
+
+    Some symbols map to IPA segments that have no default class in `sonority_ipa`
+    (segments with diacritics, and laryngeals); they need an override.
+
+    Parameters
+    ----------
+    overrides : Mapping[str, SonorityClass], optional
+        Classes that take precedence over the defaults. `ENGLISH_OVERRIDES` covers
+        every symbol with no default class.
+
+    Raises
+    ------
+    ValueError
+        If two keys of `overrides` normalize to the same symbol.
+    """
+
+    overrides: Mapping[str, SonorityClass]
+    """The overrides, keyed by normalized symbol."""
+
+    def __init__(self, overrides: Mapping[str, SonorityClass] | None = None):
+        self.overrides = MappingProxyType(_normalize_keys(overrides) if overrides else {})
+
+    def __call__(self, word: Word) -> list[SonorityClass]:
+        """Return the sonority class of each symbol of a word.
+
+        Raises
+        ------
+        ValueError
+            If a symbol is not overridden and is unknown or has no default class.
+        """
+        return [self._get_sonority_class(symbol) for symbol in word]
+
+    def _get_sonority_class(self, symbol: str) -> SonorityClass:
+        key = _normalize(symbol)
+        if key in self.overrides:
+            return self.overrides[key]
+
+        ipa = arpabet_to_ipa(symbol)
+        try:
+            return sonority_ipa.get_sonority_class(ipa)
+        except ValueError as e:
+            raise ValueError(
+                (
+                    f"ARPABET symbol {symbol!r} (IPA {ipa!r}) has no default sonority class; "
+                    "provide one through `overrides`"
+                )
+            ) from e
+
+    @override
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({dict(self.overrides)!r})"

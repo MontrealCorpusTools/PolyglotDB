@@ -1,10 +1,12 @@
 from collections.abc import Callable, Mapping, Sequence
 from enum import Enum, auto
+from typing import Any, Self
 
 from typing_extensions import override
 
 from polyglotdb.syllabification.dispersion import Demisyllable, PeakLimits, Position
 from polyglotdb.syllabification.sonority import SonorityClass
+from polyglotdb.syllabification.sonority_presets import SonorityPreset
 from polyglotdb.types import Syllabifier, Syllable, Word
 
 
@@ -38,6 +40,8 @@ class SonoritySyllabifier(Syllabifier):
     the spans of the returned syllables. A word without syllabic phones has no
     syllables.
 
+    Use `from_preset` to create a syllabifier with a ready-made configuration.
+
     Parameters
     ----------
     to_syllabicity :
@@ -64,6 +68,33 @@ class SonoritySyllabifier(Syllabifier):
         self.to_syllabicity = to_syllabicity
         self.to_sonority = to_sonority
         self.dispersion_limits = dispersion_limits
+
+    @classmethod
+    def from_preset(cls, preset: SonorityPreset | str, **kwargs: Any) -> Self:
+        """Create a syllabifier from a preset configuration.
+
+        The presets are defined in `sonority_presets`.
+
+        Parameters
+        ----------
+        preset : SonorityPreset | str
+            A member of `SonorityPreset`, or its value in any case.
+        **kwargs
+            Parameters of the preset, if it has any.
+
+        Examples
+        --------
+        >>> syllabifier = SonoritySyllabifier.from_preset("english_arpabet")
+        >>> syllabifier = SonoritySyllabifier.from_preset(SonorityPreset.ENGLISH_ARPABET)
+
+        Raises
+        ------
+        ValueError
+            If `preset` is not the value of a `SonorityPreset` member.
+        TypeError
+            If `kwargs` do not match the parameters of the preset.
+        """
+        return cls(*SonorityPreset(preset).build(**kwargs))
 
     def _permits(self, demisyllable: Demisyllable) -> bool:
         """Return whether a demisyllable is within the dispersion limits, if any."""
