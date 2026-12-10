@@ -1,11 +1,8 @@
-.eggs
-.git
 .tox
 .github
 .pytest_cache
 build
 dist
 docs
-docker
 examples
 tests

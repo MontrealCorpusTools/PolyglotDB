@@ -2,6 +2,7 @@ channels:
   - conda-forge
 dependencies:
   - openjdk=21
+  - pip
   - librosa
   - scipy
   - praatio

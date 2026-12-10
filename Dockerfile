@@ -1,28 +1,24 @@
-FROM continuumio/miniforge3
+FROM condaforge/miniforge3
 
-COPY docker/docker_environment.yaml .
+COPY ./docker/docker_environment.yml .
 ENV PGDB_HOME=/pgdb
-
-WORKDIR /polyglotdb
 
 RUN mkdir -p /pgdb
 
 # Install praat
-RUN wget https://www.fon.hum.uva.nl/praat/praat6439_linux-intel64-barren.tar.gz \
-&& tar -xvzf praat6417_linux-intel64-barren.tar.gz \
+RUN wget https://github.com/praat/praat/releases/download/v6.4.30/praat6430_linux-intel64.tar.gz \
+&& tar -xvzf praat6430_linux-intel64.tar.gz \
 && mkdir /pgdb/tools \
-&& mv praat_barren /pgdb/tools/praat \
-&& rm praat6417_linux-intel64-barren.tar.gz
+&& mv praat /pgdb/tools/praat \
+&& rm praat6430_linux-intel64.tar.gz
 
 ENV praat=/pgdb/tools/praat
 
-COPY docker/config.ini /pgdb/config.ini
-
+COPY . /pkg
 # Create a new conda environment named polyglotdb
-RUN mamba env create -n polyglotdb -f docker_environment.yaml && mamba clean -afy
+RUN mamba env create -n polyglotdb -f docker_environment.yml && mamba clean -afy
+RUN conda run -n polyglotdb python -m pip install --no-deps /pkg
 
-# Make sure bash is the default shell
-SHELL ["/bin/bash", "-c"]
+RUN conda run -n polyglotdb pgdb install -q
 
-# Set entrypoint to activate the environment and launch an interactive shell
-ENTRYPOINT ["/bin/bash", "-c", "source /opt/conda/etc/profile.d/conda.sh && conda activate polyglotdb && exec bash"]
+RUN echo "source /opt/conda/etc/profile.d/conda.sh && conda activate polyglotdb && pgdb start" > ~/.bashrc
