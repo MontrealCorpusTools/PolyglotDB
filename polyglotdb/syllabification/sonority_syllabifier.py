@@ -40,13 +40,13 @@ class SonoritySyllabifier(Syllabifier):
 
     Parameters
     ----------
-    to_syllabicity :
+    to_syllabicity : Callable[[Word], Sequence[bool]]
         A callable object that returns, for each phone of a word, whether it is syllabic.
         It receives the whole word so that syllabicity can depend on context.
-    to_sonority :
+    to_sonority : Callable[[Word], Sequence[SonorityClass]]
         A callable object that returns the sonority class of each phone of a word.
     dispersion_limits : Mapping[SonorityClass, PeakLimits], optional
-        Limits on permisseble onsets and codas following the dispersion principle.
+        Limits on permissible onsets and codas following the dispersion principle.
         Limits are specified per demisyllables type (i.e., unique combination of peak class
         and position).
     """
