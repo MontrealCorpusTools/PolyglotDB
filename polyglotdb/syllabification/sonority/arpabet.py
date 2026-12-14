@@ -11,73 +11,75 @@ from polyglotdb.syllabification.sonority.sonority_class import SonorityClass
 from polyglotdb.syllabification.sonority.sonority_syllabifier import SonoritySyllabifier
 from polyglotdb.types import Word
 
-ARPABET_TO_IPA: Mapping[str, str] = {
-    # Vowels
-    "AA": "ɑ",  # Wikipedia gives ɑ ~ ɒ
-    "AE": "æ",
-    "AH": "ʌ",
-    "AO": "ɔ",
-    "AW": "aʊ",
-    "AX": "ə",
-    "AXR": "ɚ",
-    "AY": "aɪ",
-    "EH": "ɛ",
-    "ER": "ɝ",
-    "EY": "eɪ",
-    "IH": "ɪ",
-    "IX": "ɨ",
-    "IY": "i",
-    "OW": "oʊ",
-    "OY": "ɔɪ",
-    "UH": "ʊ",
-    "UW": "u",
-    "UX": "ʉ",
-    # Consonants
-    "B": "b",
-    "CH": "tʃ",
-    "D": "d",
-    "DH": "ð",
-    "DX": "ɾ",
-    "EL": "l",  # l̩
-    "EM": "m",  # m̩
-    "EN": "n",  # n̩
-    "F": "f",
-    "G": "ɡ",
-    "H": "h",  # no default class: ambiguous laryngeal
-    "HH": "h",  # no default class: ambiguous laryngeal
-    "JH": "dʒ",
-    "K": "k",
-    "L": "l",
-    "M": "m",
-    "N": "n",
-    "NG": "ŋ",
-    # Wikipedia lists NX both as a variant of NG and as the TIMIT nasal flap; CMUdict
-    # uses NG, so NX is taken in its TIMIT sense here
-    "NX": "ɾ̃",  # no default class: nasalization diacritic
-    "P": "p",
-    "Q": "ʔ",  # no default class: ambiguous laryngeal
-    "R": "ɹ",
-    "S": "s",
-    "SH": "ʃ",
-    "T": "t",
-    "TH": "θ",
-    "V": "v",
-    "W": "w",
-    "WH": "ʍ",
-    "Y": "j",
-    "Z": "z",
-    "ZH": "ʒ",
-    # TIMIT additions
-    "AX-H": "ə",  # ə̥
-    "BCL": "b",  # b̚
-    "DCL": "d",  # d̚
-    "ENG": "ŋ",  # ŋ̍
-    "GCL": "ɡ",  # ɡ̚
-    "HV": "ɦ",  # no default class: ambiguous laryngeal
-    "KCL": "k",  # k̚
-    "PCL": "p",  # p̚
-    "TCL": "t",  # t̚
-}
+ARPABET_TO_IPA: Mapping[str, str] = MappingProxyType(
+    {
+        # Vowels
+        "AA": "ɑ",  # Wikipedia gives ɑ ~ ɒ
+        "AE": "æ",
+        "AH": "ʌ",
+        "AO": "ɔ",
+        "AW": "aʊ",
+        "AX": "ə",
+        "AXR": "ɚ",
+        "AY": "aɪ",
+        "EH": "ɛ",
+        "ER": "ɝ",
+        "EY": "eɪ",
+        "IH": "ɪ",
+        "IX": "ɨ",
+        "IY": "i",
+        "OW": "oʊ",
+        "OY": "ɔɪ",
+        "UH": "ʊ",
+        "UW": "u",
+        "UX": "ʉ",
+        # Consonants
+        "B": "b",
+        "CH": "tʃ",
+        "D": "d",
+        "DH": "ð",
+        "DX": "ɾ",
+        "EL": "l",  # l̩
+        "EM": "m",  # m̩
+        "EN": "n",  # n̩
+        "F": "f",
+        "G": "ɡ",
+        "H": "h",  # no default class: ambiguous laryngeal
+        "HH": "h",  # no default class: ambiguous laryngeal
+        "JH": "dʒ",
+        "K": "k",
+        "L": "l",
+        "M": "m",
+        "N": "n",
+        "NG": "ŋ",
+        # Wikipedia lists NX both as a variant of NG and as the TIMIT nasal flap; CMUdict
+        # uses NG, so NX is taken in its TIMIT sense here
+        "NX": "ɾ̃",  # no default class: nasalization diacritic
+        "P": "p",
+        "Q": "ʔ",  # no default class: ambiguous laryngeal
+        "R": "ɹ",
+        "S": "s",
+        "SH": "ʃ",
+        "T": "t",
+        "TH": "θ",
+        "V": "v",
+        "W": "w",
+        "WH": "ʍ",
+        "Y": "j",
+        "Z": "z",
+        "ZH": "ʒ",
+        # TIMIT additions
+        "AX-H": "ə",  # ə̥
+        "BCL": "b",  # b̚
+        "DCL": "d",  # d̚
+        "ENG": "ŋ",  # ŋ̍
+        "GCL": "ɡ",  # ɡ̚
+        "HV": "ɦ",  # no default class: ambiguous laryngeal
+        "KCL": "k",  # k̚
+        "PCL": "p",  # p̚
+        "TCL": "t",  # t̚
+    }
+)
 """IPA equivalent of each ARPABET symbol. Follows https://en.wikipedia.org/wiki/ARPABET.
 
 The fact that AXR is mapped to ɚ instead of /ɹ̩/ implies that it is assigned
@@ -175,7 +177,7 @@ class ArpabetToSonority:
     Can be passed as `to_sonority` to `SonoritySyllabifier`. With the exception of
     explicitly provided overrides, each ARPABET symbol is converted to IPA (see
     `ARPABET_TO_IPA`), and its sonority class is then looked up through
-    `ipa.get_sonority_class`. Stress and auxiliary symbols are ignored.
+    `IpaToSonority`. Stress and auxiliary symbols are ignored.
 
     Some symbols map to IPA segments that have no default class (segments
     with diacritics, and laryngeals; see `ipa.py`); they need an override.
@@ -236,7 +238,7 @@ class ArpabetSonoritySyllabifier(SonoritySyllabifier):
     """Convenient subclass for :class:`SonoritySyllabifier` configured for ARPABET.
 
     Syllabicity is read from the symbols (see `SYLLABIC_SYMBOLS`), and
-    sonority classes come from `ArpabetSonority` with `ENGLISH_OVERRIDES`.
+    sonority classes come from `ArpabetToSonority` with `ENGLISH_OVERRIDES`.
     """
 
     def __init__(self):

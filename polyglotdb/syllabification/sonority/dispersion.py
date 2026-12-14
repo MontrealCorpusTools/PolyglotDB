@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from fractions import Fraction
 from itertools import combinations
+from types import MappingProxyType
 from typing import NamedTuple
 
 from typing_extensions import override
@@ -154,7 +155,7 @@ def _rank_core_demisyllables() -> dict[Demisyllable, int]:
     return complexity
 
 
-COMPLEXITY: Mapping[Demisyllable, int] = _rank_core_demisyllables()
+COMPLEXITY: Mapping[Demisyllable, int] = MappingProxyType(_rank_core_demisyllables())
 """Complexity rank of every core demisyllable."""
 
 
@@ -220,17 +221,19 @@ class PeakLimits:
 
 # PRESETS
 
-DISPERSION_ENGLISH = {
-    SonorityClass.VOCOID: PeakLimits(
-        initial=DemisyllableLimits(3, (4, 2)),  # OLV, OGV
-        final=DemisyllableLimits(4, (4, 4, 2)),  # VO; VLO; VLNO
-    ),
-    SonorityClass.LIQUID: PeakLimits(
-        initial=DemisyllableLimits(2, (2,)),  # NL̩
-        final=DemisyllableLimits(2, (3,)),  # L̩O
-    ),
-    SonorityClass.NASAL: PeakLimits(
-        initial=DemisyllableLimits(2, (1,)),  # ON̩ only
-        final=DemisyllableLimits(2, (2,)),  # N̩O
-    ),
-}
+DISPERSION_ENGLISH: Mapping[SonorityClass, PeakLimits] = MappingProxyType(
+    {
+        SonorityClass.VOCOID: PeakLimits(
+            initial=DemisyllableLimits(3, (4, 2)),  # OLV, OGV
+            final=DemisyllableLimits(4, (4, 4, 2)),  # VO; VLO; VLNO
+        ),
+        SonorityClass.LIQUID: PeakLimits(
+            initial=DemisyllableLimits(2, (2,)),  # NL̩
+            final=DemisyllableLimits(2, (3,)),  # L̩O
+        ),
+        SonorityClass.NASAL: PeakLimits(
+            initial=DemisyllableLimits(2, (1,)),  # ON̩ only
+            final=DemisyllableLimits(2, (2,)),  # N̩O
+        ),
+    }
+)

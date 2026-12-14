@@ -74,8 +74,10 @@ _DEFAULT_SEGMENTS: dict[SonorityClass, tuple[str, ...]] = {
 }
 # fmt: on
 
-IPA_SONORITY_CLASSES: Mapping[str, SonorityClass] = _normalize_keys(
-    (segment, cls) for cls, segments in _DEFAULT_SEGMENTS.items() for segment in segments
+IPA_SONORITY_CLASSES: Mapping[str, SonorityClass] = MappingProxyType(
+    _normalize_keys(
+        (segment, cls) for cls, segments in _DEFAULT_SEGMENTS.items() for segment in segments
+    )
 )
 """Default sonority class of each IPA segment, keyed by normalized segment."""
 
