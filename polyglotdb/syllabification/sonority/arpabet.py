@@ -239,6 +239,8 @@ class ArpabetSonoritySyllabifier(SonoritySyllabifier):
 
     Syllabicity is read from the symbols (see `SYLLABIC_SYMBOLS`), and
     sonority classes come from `ArpabetToSonority` with `ENGLISH_OVERRIDES`.
+
+    Dispersion limits use the English default (see `DISPERSION_ENGLISH` in `dispersion.py`).
     """
 
     def __init__(self):
