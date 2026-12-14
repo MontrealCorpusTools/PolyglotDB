@@ -37,7 +37,7 @@ from typing import NamedTuple
 
 from typing_extensions import override
 
-from polyglotdb.syllabification.sonority import SonorityClass
+from polyglotdb.syllabification.sonority.sonority_class import SonorityClass
 
 
 class Position(Enum):
@@ -216,3 +216,21 @@ class PeakLimits:
 
     initial: DemisyllableLimits
     final: DemisyllableLimits
+
+
+# PRESETS
+
+DISPERSION_ENGLISH = {
+    SonorityClass.VOCOID: PeakLimits(
+        initial=DemisyllableLimits(3, (4, 2)),  # OLV, OGV
+        final=DemisyllableLimits(4, (4, 4, 2)),  # VO; VLO; VLNO
+    ),
+    SonorityClass.LIQUID: PeakLimits(
+        initial=DemisyllableLimits(2, (2,)),  # NL̩
+        final=DemisyllableLimits(2, (3,)),  # L̩O
+    ),
+    SonorityClass.NASAL: PeakLimits(
+        initial=DemisyllableLimits(2, (1,)),  # ON̩ only
+        final=DemisyllableLimits(2, (2,)),  # N̩O
+    ),
+}

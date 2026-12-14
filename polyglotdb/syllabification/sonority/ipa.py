@@ -3,7 +3,7 @@
 import unicodedata
 from collections.abc import Iterable, Mapping
 
-from polyglotdb.syllabification.sonority import SonorityClass
+from polyglotdb.syllabification.sonority.sonority_class import SonorityClass
 
 # Changing this would break the special rule for diphthongs below
 _NORMAL_FORM = "NFC"

@@ -2,7 +2,7 @@ import csv
 from itertools import islice
 from pathlib import Path
 
-from polyglotdb.syllabification.sonority_syllabifier import SonoritySyllabifier
+from polyglotdb.syllabification.sonority import ArpabetSonoritySyllabifier
 from polyglotdb.types import Syllable, Word
 
 HERE = Path(__file__).resolve().parent
@@ -85,7 +85,7 @@ def pprint_to_str(original: str) -> str:
 
 
 def main():
-    syllabifier = SonoritySyllabifier.from_preset("english_arpabet")
+    syllabifier = ArpabetSonoritySyllabifier()
     n_match = 0
     n_total = 0
     with open(OUTPUT_PATH, "w") as out:

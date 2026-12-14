@@ -5,8 +5,10 @@ from types import MappingProxyType
 
 from typing_extensions import override
 
-from polyglotdb.syllabification import sonority_ipa
-from polyglotdb.syllabification.sonority import SonorityClass
+import polyglotdb.syllabification.sonority.ipa as ipa
+from polyglotdb.syllabification.sonority.dispersion import DISPERSION_ENGLISH
+from polyglotdb.syllabification.sonority.sonority_class import SonorityClass
+from polyglotdb.syllabification.sonority.sonority_syllabifier import SonoritySyllabifier
 from polyglotdb.types import Word
 
 ARPABET_TO_IPA: Mapping[str, str] = {
@@ -166,14 +168,14 @@ def to_syllabicity(word: Word) -> list[bool]:
     return [is_syllabic(symbol) for symbol in word]
 
 
-class ArpabetSonority:
+class ArpabetToSonority:
     """Callable that returns the Clements (1990) sonority class of each (case-insensitive)
     ARPABET symbol of a word.
 
     Can be passed as `to_sonority` to `SonoritySyllabifier`. With the exception of
     explicitly provided overrides, each ARPABET symbol is converted to IPA (see
     `ARPABET_TO_IPA`), and its sonority class is then looked up through
-    `sonority_ipa.get_sonority_class`. Stress and auxiliary symbols are ignored.
+    `ipa.get_sonority_class`. Stress and auxiliary symbols are ignored.
 
     Some symbols map to IPA segments that have no default class in `sonority_ipa`
     (segments with diacritics, and laryngeals); they need an override.
@@ -211,13 +213,13 @@ class ArpabetSonority:
         if key in self.overrides:
             return self.overrides[key]
 
-        ipa = arpabet_to_ipa(symbol)
+        ipa_symbols = arpabet_to_ipa(symbol)
         try:
-            return sonority_ipa.get_sonority_class(ipa)
+            return ipa.get_sonority_class(ipa_symbols)
         except ValueError as e:
             raise ValueError(
                 (
-                    f"ARPABET symbol {symbol!r} (IPA {ipa!r}) has no default sonority class; "
+                    f"ARPABET symbol {symbol!r} (IPA {ipa_symbols!r}) has no default sonority class; "
                     "provide one through `overrides`"
                 )
             ) from e
@@ -225,3 +227,18 @@ class ArpabetSonority:
     @override
     def __repr__(self) -> str:
         return f"{type(self).__name__}({dict(self.overrides)!r})"
+
+
+class ArpabetSonoritySyllabifier(SonoritySyllabifier):
+    """Convenient subclass for :class:`SonoritySyllabifier` configured for ARPABET.
+
+    Syllabicity is read from the symbols (see `SYLLABIC_SYMBOLS`), and
+    sonority classes come from `ArpabetSonority` with `ENGLISH_OVERRIDES`.
+    """
+
+    def __init__(self):
+        super().__init__(
+            to_syllabicity,
+            ArpabetToSonority(ENGLISH_OVERRIDES),
+            DISPERSION_ENGLISH,
+        )
