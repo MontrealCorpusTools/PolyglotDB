@@ -2,8 +2,10 @@
 
 import unicodedata
 from collections.abc import Iterable, Mapping
+from types import MappingProxyType
 
 from polyglotdb.syllabification.sonority.sonority_class import SonorityClass
+from polyglotdb.types import Word
 
 # Changing this would break the special rule for diphthongs below
 _NORMAL_FORM = "NFC"
@@ -89,53 +91,56 @@ AMBIGUOUS_SEGMENTS: frozenset[str] = frozenset(
 """Segments with no default sonority class; they need an explicit override."""
 
 
-def get_sonority_class(
-    segment: str, overrides: Mapping[str, SonorityClass] | None = None
-) -> SonorityClass:
-    """Return the Clements (1990) sonority class of an IPA segment.
+class IpaToSonority:
+    """Callable that returns the Clements (1990) sonority class of each (case-insensitive)
+    IPA symbol of a word.
 
-    The segment and the keys of `overrides` are normalized, then the segment is
-    matched as a whole string, first against `overrides` and then against
-    `IPA_SONORITY_CLASSES`. Diacritics are not stripped: ``"tʰ"`` must be in the
-    overrides to be recognized.
+    Can be passed as `to_sonority` to `SonoritySyllabifier`. The segment and the
+    keys of `overrides` are normalized, then the segment is matched as a whole
+    string, first against `overrides` and then against `IPA_SONORITY_CLASSES`.
+    Diacritics are not stripped: ``"tʰ"`` must be in the overrides to be recognized.
 
     Parameters
     ----------
-    segment : str
-        An IPA segment.
     overrides : Mapping[str, SonorityClass], optional
         Classes that take precedence over the defaults. Required for any segment in
         `AMBIGUOUS_SEGMENTS` and for segments missing from `IPA_SONORITY_CLASSES`.
-
-    Returns
-    -------
-    SonorityClass
-        The sonority class of the segment.
-
-    Raises
-    ------
-    ValueError
-        If two keys of `overrides` normalize to the same segment, or if the segment
-        matches neither `overrides` nor `IPA_SONORITY_CLASSES`.
     """
-    key = _normalize(segment)
 
-    if overrides:
-        normalized_overrides = _normalize_keys(overrides.items())
-        if key in normalized_overrides:
-            return normalized_overrides[key]
+    overrides: Mapping[str, SonorityClass]
 
-    if key in IPA_SONORITY_CLASSES:
-        return IPA_SONORITY_CLASSES[key]
+    def __init__(self, overrides: Mapping[str, SonorityClass] | None = None):
+        self.overrides = MappingProxyType(_normalize_keys(overrides.items()) if overrides else {})
 
-    # Special rule for diphthongs, triphthongs, etc.
-    if len(key) >= 2 and all(
-        IPA_SONORITY_CLASSES.get(part) == SonorityClass.VOCOID for part in key
-    ):
-        return SonorityClass.VOCOID
+    def __call__(self, word: Word) -> list[SonorityClass]:
+        """Return the sonority class of each symbol of a word.
 
-    if key in AMBIGUOUS_SEGMENTS:
+        Raises
+        ------
+        ValueError
+            If two keys of `overrides` normalize to the same segment, or if the segment
+            matches neither `overrides` nor `IPA_SONORITY_CLASSES`.
+        """
+        return [self._get_sonority_class(symbol) for symbol in word]
+
+    def _get_sonority_class(self, symbol: str) -> SonorityClass:
+        key = _normalize(symbol)
+        if key in self.overrides:
+            return self.overrides[key]
+
+        if key in IPA_SONORITY_CLASSES:
+            return IPA_SONORITY_CLASSES[key]
+
+        # Special rule for diphthongs, triphthongs, etc.
+        if len(key) >= 2 and all(
+            IPA_SONORITY_CLASSES.get(part) == SonorityClass.VOCOID for part in key
+        ):
+            return SonorityClass.VOCOID
+
+        if key in AMBIGUOUS_SEGMENTS:
+            raise ValueError(
+                f"{symbol!r} has no default sonority class; provide one through `overrides`"
+            )
         raise ValueError(
-            f"{segment!r} has no default sonority class; provide one through `overrides`"
+            f"No sonority class for segment {symbol!r}; provide one through `overrides`"
         )
-    raise ValueError(f"No sonority class for segment {segment!r}; provide one through `overrides`")

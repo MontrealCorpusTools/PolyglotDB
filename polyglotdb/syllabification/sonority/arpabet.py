@@ -5,8 +5,8 @@ from types import MappingProxyType
 
 from typing_extensions import override
 
-import polyglotdb.syllabification.sonority.ipa as ipa
 from polyglotdb.syllabification.sonority.dispersion import DISPERSION_ENGLISH
+from polyglotdb.syllabification.sonority.ipa import IpaToSonority
 from polyglotdb.syllabification.sonority.sonority_class import SonorityClass
 from polyglotdb.syllabification.sonority.sonority_syllabifier import SonoritySyllabifier
 from polyglotdb.types import Word
@@ -195,8 +195,11 @@ class ArpabetToSonority:
     overrides: Mapping[str, SonorityClass]
     """The overrides, keyed by normalized symbol."""
 
+    _ipa_to_sonority: IpaToSonority
+
     def __init__(self, overrides: Mapping[str, SonorityClass] | None = None):
         self.overrides = MappingProxyType(_normalize_keys(overrides) if overrides else {})
+        self._ipa_to_sonority = IpaToSonority()
 
     def __call__(self, word: Word) -> list[SonorityClass]:
         """Return the sonority class of each symbol of a word.
@@ -213,13 +216,13 @@ class ArpabetToSonority:
         if key in self.overrides:
             return self.overrides[key]
 
-        ipa_symbols = arpabet_to_ipa(symbol)
+        ipa_symbol = arpabet_to_ipa(symbol)
         try:
-            return ipa.get_sonority_class(ipa_symbols)
+            return self._ipa_to_sonority([ipa_symbol])[0]
         except ValueError as e:
             raise ValueError(
                 (
-                    f"ARPABET symbol {symbol!r} (IPA {ipa_symbols!r}) has no default sonority class; "
+                    f"ARPABET symbol {symbol!r} (IPA {ipa_symbol!r}) has no default sonority class; "
                     "provide one through `overrides`"
                 )
             ) from e
