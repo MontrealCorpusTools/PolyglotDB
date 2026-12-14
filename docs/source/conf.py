@@ -66,6 +66,7 @@ MOCK_MODULES = [
     "conch.analysis.intensity",
     "conch.multiprocessing",
     "conch.main",
+    "soundfile",
 ]
 
 for mod_name in MOCK_MODULES:
