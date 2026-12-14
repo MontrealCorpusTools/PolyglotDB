@@ -108,7 +108,7 @@ ENGLISH_OVERRIDES: Mapping[str, SonorityClass] = MappingProxyType(
         "NX": SonorityClass.NASAL,
     }
 )
-"""Sonority classes for the ARPABET symbols that have no default class, for English."""
+"""Sonority classes for the ARPABET symbols that have no default class in the IPA mapping."""
 
 
 def _normalize(symbol: str) -> str:
@@ -177,8 +177,8 @@ class ArpabetToSonority:
     `ARPABET_TO_IPA`), and its sonority class is then looked up through
     `ipa.get_sonority_class`. Stress and auxiliary symbols are ignored.
 
-    Some symbols map to IPA segments that have no default class in `sonority_ipa`
-    (segments with diacritics, and laryngeals); they need an override.
+    Some symbols map to IPA segments that have no default class (segments
+    with diacritics, and laryngeals; see `ipa.py`); they need an override.
 
     Parameters
     ----------
