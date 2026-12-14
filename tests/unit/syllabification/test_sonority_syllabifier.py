@@ -2,9 +2,9 @@ from collections.abc import Callable, Sequence
 
 import pytest
 
-from polyglotdb.syllabification.dispersion import DemisyllableLimits, PeakLimits
-from polyglotdb.syllabification.sonority import SonorityClass
-from polyglotdb.syllabification.sonority_syllabifier import SonoritySyllabifier
+from polyglotdb.syllabification.sonority.dispersion import DemisyllableLimits, PeakLimits
+from polyglotdb.syllabification.sonority.sonority_class import SonorityClass
+from polyglotdb.syllabification.sonority.sonority_syllabifier import SonoritySyllabifier
 from polyglotdb.types import Syllable, Word
 
 # The syllabic diacritic, as in "L̩".
