@@ -1,0 +1,14 @@
+channels:
+  - conda-forge
+dependencies:
+  - openjdk=21
+  - pip
+  - librosa
+  - scipy
+  - praatio
+  - influxdb
+  - tqdm
+  - requests
+  - neo4j-python-driver
+  - conch-sounds
+  - reaper
